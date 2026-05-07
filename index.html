@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Terra Bella — Scan The Origin</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #C8A96E;
+    --gold-light: #E8D5A3;
+    --gold-dark: #8B6914;
+    --cream: #F5F0E8;
+    --deep: #0A0805;
+    --earth: #1A1208;
+    --fog: rgba(245,240,232,0.06);
+    --copper: #B87333;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--deep);
+    color: var(--cream);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CURSOR */
+  #cursor {
+    position: fixed;
+    width: 8px; height: 8px;
+    background: var(--gold);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: width 0.3s, height 0.3s, background 0.3s;
+  }
+  #cursor-ring {
+    position: fixed;
+    width: 36px; height: 36px;
+    border: 1px solid rgba(200,169,110,0.5);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%,-50%);
+    transition: transform 0.15s ease-out, width 0.3s, height 0.3s, opacity 0.3s;
+  }
+
+  /* HERO */
+  #hero {
+    position: relative;
+    height: 100vh;
+    min-height: 700px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    text-align: center;
+  }
+
+  #hero-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 60%, rgba(10,8,5,0.2) 0%, rgba(10,8,5,0.75) 100%);
+    pointer-events: none;
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    padding: 0 2rem;
+  }
+
+  .hero-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.35em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+    opacity: 0;
+    animation: fadeUp 1s 0.5s forwards;
+  }
+
+  .hero-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: clamp(3.5rem, 10vw, 8rem);
+    font-weight: 400;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    color: var(--cream);
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 1.2s 0.8s forwards;
+  }
+
+  .hero-title em {
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  .hero-sub {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1rem, 2.5vw, 1.4rem);
+    font-weight: 300;
+    color: rgba(245,240,232,0.65);
+    font-style: italic;
+    letter-spacing: 0.03em;
+    margin-bottom: 3rem;
+    opacity: 0;
+    animation: fadeUp 1.2s 1.1s forwards;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    border: 1px solid rgba(200,169,110,0.3);
+    padding: 0.75rem 1.5rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--gold-light);
+    opacity: 0;
+    animation: fadeUp 1s 1.4s forwards;
+  }
+
+  .badge-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #4CAF50;
+    animation: pulse-green 2s infinite;
+  }
+
+  @keyframes pulse-green {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.7); }
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 2.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    opacity: 0;
+    animation: fadeUp 1s 2s forwards;
+    z-index: 2;
+  }
+  .scroll-line {
+    width: 1px;
+    height: 50px;
+    background: linear-gradient(to bottom, transparent, var(--gold));
+    animation: grow 1.5s 2.5s infinite;
+  }
+  .scroll-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    color: rgba(200,169,110,0.5);
+    text-transform: uppercase;
+    writing-mode: vertical-rl;
+  }
+  @keyframes grow {
+    0%,100% { transform: scaleY(1); opacity: 1; }
+    50% { transform: scaleY(0.4); opacity: 0.3; }
+  }
+
+  /* SECTIONS */
+  section {
+    padding: 7rem 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.4em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 400;
+    line-height: 1.1;
+    margin-bottom: 1.5rem;
+    color: var(--cream);
+  }
+
+  .section-title em { font-style: italic; color: var(--gold); }
+
+  .divider {
+    width: 60px;
+    height: 1px;
+    background: var(--gold);
+    margin: 2rem 0;
+    opacity: 0.4;
+  }
+
+  /* LOTE CARD */
+  .lote-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    border: 1px solid rgba(200,169,110,0.15);
+    background: rgba(200,169,110,0.05);
+    margin-top: 3rem;
+  }
+
+  .lote-cell {
+    padding: 1.75rem 2rem;
+    border: 1px solid rgba(200,169,110,0.08);
+    background: rgba(10,8,5,0.6);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .lote-cell::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 0;
+    background: var(--gold);
+    transition: height 0.4s;
+  }
+  .lote-cell:hover::before { height: 100%; }
+
+  .lote-key {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.3em;
+    color: rgba(200,169,110,0.55);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .lote-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    font-weight: 400;
+    color: var(--cream);
+  }
+
+  .lote-val.big {
+    font-size: 2rem;
+    color: var(--gold);
+  }
+
+  /* FLAVORS */
+  #flavors-section {
+    position: relative;
+    background: rgba(26,18,8,0.5);
+    max-width: 100%;
+    padding: 7rem 2rem;
+    border-top: 1px solid rgba(200,169,110,0.1);
+    border-bottom: 1px solid rgba(200,169,110,0.1);
+    overflow: hidden;
+  }
+
+  #flavors-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  #flavor-canvas {
+    position: absolute;
+    inset: 0;
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .flavor-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 2.5rem;
+  }
+
+  .flavor-tag {
+    padding: 0.6rem 1.4rem;
+    border: 1px solid rgba(200,169,110,0.3);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-style: italic;
+    color: var(--gold-light);
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .flavor-tag::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gold);
+    transform: translateY(100%);
+    transition: transform 0.3s;
+  }
+  .flavor-tag:hover { color: var(--deep); }
+  .flavor-tag:hover::before { transform: translateY(0); }
+  .flavor-tag span { position: relative; }
+
+  /* DASHBOARD / MERCADO */
+  #mercado {
+    max-width: 100%;
+    background: var(--earth);
+    padding: 7rem 2rem;
+    border-top: 1px solid rgba(200,169,110,0.1);
+    border-bottom: 1px solid rgba(200,169,110,0.1);
+  }
+  #mercado-inner { max-width: 1200px; margin: 0 auto; }
+
+  .ticker-strip {
+    overflow: hidden;
+    border: 1px solid rgba(200,169,110,0.15);
+    padding: 0.75rem 0;
+    margin-bottom: 3rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    background: rgba(200,169,110,0.04);
+    white-space: nowrap;
+  }
+  .ticker-inner {
+    display: inline-flex;
+    gap: 3rem;
+    animation: ticker 25s linear infinite;
+  }
+  @keyframes ticker {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .tick-item { display: inline-flex; gap: 0.5rem; align-items: center; }
+  .tick-label { color: rgba(200,169,110,0.5); }
+  .tick-val { color: var(--cream); }
+  .tick-up { color: #4CAF50; }
+  .tick-down { color: #F44336; }
+
+  .market-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1px;
+    background: rgba(200,169,110,0.1);
+    border: 1px solid rgba(200,169,110,0.1);
+    margin-bottom: 3rem;
+  }
+
+  .market-card {
+    background: var(--earth);
+    padding: 1.75rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .market-card-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    color: rgba(200,169,110,0.5);
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+
+  .market-card-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    color: var(--cream);
+    line-height: 1;
+    margin-bottom: 0.25rem;
+  }
+
+  .market-card-change {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .up { color: #4CAF50; }
+  .dn { color: #F44336; }
+
+  .chart-area {
+    border: 1px solid rgba(200,169,110,0.15);
+    padding: 1.5rem;
+    background: rgba(10,8,5,0.4);
+  }
+
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .chart-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  .chart-timeframe {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .tf-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid rgba(200,169,110,0.2);
+    background: none;
+    color: rgba(200,169,110,0.5);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tf-btn.active, .tf-btn:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* MAPA */
+  #mapa-section {
+    max-width: 100%;
+    padding: 7rem 2rem;
+  }
+  #mapa-inner { max-width: 1200px; margin: 0 auto; }
+
+  .map-container {
+    position: relative;
+    height: 480px;
+    border: 1px solid rgba(200,169,110,0.15);
+    overflow: hidden;
+    margin-top: 3rem;
+    background: #060A0F;
+  }
+
+  #map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .map-overlay-info {
+    position: absolute;
+    top: 1.5rem; left: 1.5rem;
+    background: rgba(10,8,5,0.85);
+    border: 1px solid rgba(200,169,110,0.2);
+    padding: 1.25rem 1.5rem;
+    backdrop-filter: blur(12px);
+    z-index: 2;
+  }
+
+  .map-overlay-info h4 {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .map-overlay-info p {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.2rem;
+    font-style: italic;
+    color: var(--cream);
+  }
+
+  .route-legend {
+    position: absolute;
+    bottom: 1.5rem; right: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    z-index: 2;
+  }
+
+  .route-step {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: var(--gold-light);
+    background: rgba(10,8,5,0.8);
+    border: 1px solid rgba(200,169,110,0.15);
+    padding: 0.4rem 0.75rem;
+  }
+
+  .route-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  /* PRODUCTOR */
+  #productor-section {
+    max-width: 100%;
+    background: rgba(26,18,8,0.5);
+    padding: 7rem 2rem;
+    border-top: 1px solid rgba(200,169,110,0.1);
+  }
+  #productor-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: start;
+  }
+
+  .avatar-ring {
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    border: 2px solid rgba(200,169,110,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+    background: rgba(200,169,110,0.05);
+  }
+
+  .avatar-initials {
+    font-family: 'Playfair Display', serif;
+    font-size: 3rem;
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  .avatar-ring::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    border: 1px solid transparent;
+    background: linear-gradient(135deg, rgba(200,169,110,0.5), transparent) border-box;
+  }
+
+  .producer-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 400;
+    color: var(--cream);
+    margin-bottom: 0.25rem;
+  }
+
+  .producer-role {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  .producer-bio {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.15rem;
+    font-weight: 300;
+    line-height: 1.8;
+    color: rgba(245,240,232,0.7);
+  }
+
+  .producer-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: rgba(200,169,110,0.1);
+    border: 1px solid rgba(200,169,110,0.1);
+    margin-top: 2rem;
+  }
+
+  .p-stat {
+    background: rgba(10,8,5,0.8);
+    padding: 1.25rem;
+  }
+
+  .p-stat-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.75rem;
+    color: var(--gold);
+  }
+
+  .p-stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: rgba(200,169,110,0.5);
+    text-transform: uppercase;
+    margin-top: 0.25rem;
+  }
+
+  /* TESTIMONIOS */
+  .testimonios {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .testimonio {
+    padding: 1.5rem;
+    border-left: 2px solid rgba(200,169,110,0.3);
+    background: rgba(10,8,5,0.4);
+  }
+
+  .testimonio-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-style: italic;
+    color: rgba(245,240,232,0.75);
+    line-height: 1.7;
+    margin-bottom: 0.75rem;
+  }
+
+  .testimonio-author {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.25em;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  .stars {
+    color: var(--gold);
+    font-size: 0.85rem;
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.15em;
+  }
+
+  /* QR + ANALYTICS */
+  #qr-section {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 7rem 2rem;
+  }
+
+  .qr-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+    gap: 3rem;
+    align-items: start;
+    margin-top: 3rem;
+  }
+
+  .qr-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .qr-frame {
+    border: 1px solid rgba(200,169,110,0.3);
+    padding: 1.5rem;
+    background: white;
+    position: relative;
+  }
+
+  .qr-corner {
+    position: absolute;
+    width: 16px; height: 16px;
+    border-color: var(--gold);
+    border-style: solid;
+  }
+  .qr-corner.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .qr-corner.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+  .qr-corner.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+  .qr-corner.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+  .qr-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: rgba(200,169,110,0.5);
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  .analytics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: rgba(200,169,110,0.08);
+    border: 1px solid rgba(200,169,110,0.1);
+    height: fit-content;
+  }
+
+  .analytics-cell {
+    background: rgba(10,8,5,0.6);
+    padding: 1.5rem;
+  }
+
+  .analytics-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.25rem;
+    color: var(--cream);
+    line-height: 1;
+    margin-bottom: 0.25rem;
+  }
+
+  .analytics-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: rgba(200,169,110,0.5);
+    text-transform: uppercase;
+  }
+
+  .analytics-bar {
+    margin-top: 1rem;
+    height: 2px;
+    background: rgba(200,169,110,0.1);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  .analytics-bar-fill {
+    height: 100%;
+    background: var(--gold);
+    border-radius: 1px;
+    animation: barFill 2s ease-out forwards;
+  }
+  @keyframes barFill { from { width: 0; } }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid rgba(200,169,110,0.1);
+    padding: 4rem 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 2rem;
+  }
+
+  .footer-brand {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  .footer-brand small {
+    display: block;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.35em;
+    color: rgba(200,169,110,0.4);
+    font-style: normal;
+    margin-top: 0.25rem;
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 2rem;
+    list-style: none;
+  }
+
+  .footer-links a {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    color: rgba(200,169,110,0.5);
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .footer-links a:hover { color: var(--gold); }
+
+  .footer-copy {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    color: rgba(200,169,110,0.25);
+    text-align: right;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.9s cubic-bezier(0.16,1,0.3,1), transform 0.9s cubic-bezier(0.16,1,0.3,1);
+  }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* SHARE BUTTONS */
+  .share-row {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .share-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1.25rem;
+    border: 1px solid rgba(200,169,110,0.25);
+    background: none;
+    color: rgba(200,169,110,0.7);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+  .share-btn:hover {
+    background: rgba(200,169,110,0.08);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .share-icon { font-size: 1rem; }
+
+  /* REAL-TIME BADGE */
+  .live-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    color: #4CAF50;
+    text-transform: uppercase;
+  }
+  .live-dot::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #4CAF50;
+    animation: pulse-green 1.5s infinite;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .lote-grid { grid-template-columns: 1fr; }
+    #productor-inner { grid-template-columns: 1fr; }
+    .qr-grid { grid-template-columns: 1fr; }
+    .analytics-grid { grid-template-columns: 1fr; }
+    footer { flex-direction: column; align-items: flex-start; }
+    .footer-copy { text-align: left; }
+  }
+
+  /* WEATHER WIDGET */
+  .weather-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    border: 1px solid rgba(200,169,110,0.2);
+    padding: 0.5rem 1rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: rgba(200,169,110,0.7);
+    margin-top: 1.5rem;
+  }
+
+  .weather-temp {
+    font-size: 1.2rem;
+    color: var(--cream);
+    font-family: 'Playfair Display', serif;
+  }
+
+  /* SCA RING */
+  .sca-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    margin-top: 2rem;
+  }
+
+  .sca-ring-svg { flex-shrink: 0; }
+
+  .sca-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .sca-score {
+    font-family: 'Playfair Display', serif;
+    font-size: 3.5rem;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .sca-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: rgba(200,169,110,0.5);
+    text-transform: uppercase;
+  }
+
+  .sca-note {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    font-style: italic;
+    color: rgba(245,240,232,0.5);
+    margin-top: 0.25rem;
+  }
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- HERO -->
+<section id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <p class="hero-eyebrow">Terra Bella — Anserma, Caldas · Colombia · 1.850 msnm</p>
+    <h1 class="hero-title">Estás probando<br><em>el origen</em></h1>
+    <p class="hero-sub">Cada taza cuenta la historia de una montaña.</p>
+    <div class="hero-badge">
+      <span class="badge-dot"></span>
+      <span>Lote activo · Cosecha 2025 · Código TB-0847</span>
+    </div>
+  </div>
+  <div class="scroll-hint">
+    <span class="scroll-label">Descubrir</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- DATOS DEL LOTE -->
+<section id="lote-section">
+  <div class="reveal">
+    <p class="section-label">01 — Trazabilidad del lote</p>
+    <h2 class="section-title">El café que<br><em>tienes en manos</em></h2>
+    <div class="divider"></div>
+    <p style="font-family:'Cormorant Garamond',serif;font-size:1.15rem;font-weight:300;line-height:1.85;color:rgba(245,240,232,0.65);max-width:640px;">
+      Cada bolsa de Terra Bella lleva consigo la historia completa de su origen — desde la altitud exacta de la finca hasta las condiciones climáticas del día de cosecha.
+    </p>
+  </div>
+
+  <div class="lote-grid reveal" style="transition-delay:0.2s">
+    <div class="lote-cell">
+      <div class="lote-key">Nombre del café</div>
+      <div class="lote-val">Gesha Honey Anserma</div>
+    </div>
+    <div class="lote-cell">
+      <div class="lote-key">Productor</div>
+      <div class="lote-val">Familia Restrepo Gómez</div>
+    </div>
+    <div class="lote-cell">
+      <div class="lote-key">Altitud</div>
+      <div class="lote-val big">1.850 <span style="font-size:1rem;color:var(--cream);">msnm</span></div>
+    </div>
+    <div class="lote-cell">
+      <div class="lote-key">Fecha de cosecha</div>
+      <div class="lote-val">Marzo 14, 2025</div>
+    </div>
+    <div class="lote-cell">
+      <div class="lote-key">Proceso</div>
+      <div class="lote-val">Honey Natural · 21 días</div>
+    </div>
+    <div class="lote-cell">
+      <div class="lote-key">Variedad</div>
+      <div class="lote-val">Gesha · Castillo</div>
+    </div>
+    <div class="lote-cell">
+      <div class="lote-key">Región exacta</div>
+      <div class="lote-val">Vereda La Cabaña, Anserma</div>
+    </div>
+    <div class="lote-cell">
+      <div class="lote-key">Código de lote</div>
+      <div class="lote-val" style="font-family:'DM Mono',monospace;font-size:1rem;color:var(--gold);">TB-0847-GH-2025</div>
+    </div>
+  </div>
+
+  <!-- SCA SCORE -->
+  <div class="reveal" style="margin-top:3rem;transition-delay:0.3s">
+    <div class="sca-wrapper">
+      <svg class="sca-ring-svg" width="120" height="120" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(200,169,110,0.1)" stroke-width="3"/>
+        <circle cx="60" cy="60" r="52" fill="none" stroke="#C8A96E" stroke-width="3"
+          stroke-dasharray="327" stroke-dashoffset="49"
+          stroke-linecap="round"
+          transform="rotate(-90 60 60)"
+          style="transition: stroke-dashoffset 2s ease;"/>
+        <text x="60" y="55" text-anchor="middle" font-family="'Playfair Display',serif" font-size="24" fill="#C8A96E" font-style="italic">SCA</text>
+        <text x="60" y="78" text-anchor="middle" font-family="'DM Mono',monospace" font-size="10" fill="rgba(200,169,110,0.5)">SCORE</text>
+      </svg>
+      <div class="sca-detail">
+        <div class="sca-score">87.5</div>
+        <div class="sca-label">Specialty Coffee — Excelencia</div>
+        <div class="sca-note">Evaluado por Q Grader certificado · SCAA 2025</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WEATHER -->
+  <div class="reveal" style="transition-delay:0.4s">
+    <div class="weather-chip">
+      <span>🌤</span>
+      <span class="weather-temp" id="temp-val">18°C</span>
+      <span>·</span>
+      <span>Humedad: <strong id="hum-val">82%</strong></span>
+      <span>·</span>
+      <span>Finca La Cabaña</span>
+      <span class="live-dot" style="margin-left:auto">En vivo</span>
+    </div>
+  </div>
+</section>
+
+<!-- FLAVORS -->
+<div id="flavors-section">
+  <canvas id="flavor-canvas"></canvas>
+  <div id="flavors-inner">
+    <div class="reveal">
+      <p class="section-label">02 — Perfil sensorial</p>
+      <h2 class="section-title">Los sabores que<br><em>hablan por sí solos</em></h2>
+      <div class="divider"></div>
+    </div>
+    <div class="reveal" style="transition-delay:0.15s">
+      <div class="flavor-tags">
+        <div class="flavor-tag" onclick="activateFlavor('miel')"><span>🍯 Miel</span></div>
+        <div class="flavor-tag" onclick="activateFlavor('panela')"><span>🧡 Panela</span></div>
+        <div class="flavor-tag" onclick="activateFlavor('caramelo')"><span>🍮 Caramelo</span></div>
+        <div class="flavor-tag" onclick="activateFlavor('fruta')"><span>🍑 Frutas maduras</span></div>
+        <div class="flavor-tag" onclick="activateFlavor('chocolate')"><span>🍫 Cacao suave</span></div>
+        <div class="flavor-tag" onclick="activateFlavor('floral')"><span>🌸 Notas florales</span></div>
+      </div>
+    </div>
+    <div id="flavor-desc" class="reveal" style="margin-top:2.5rem;transition-delay:0.25s">
+      <p style="font-family:'Cormorant Garamond',serif;font-size:1.25rem;font-style:italic;color:rgba(245,240,232,0.55);max-width:560px;">
+        Haz clic en cada nota para visualizar su presencia en el perfil del café...
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- MERCADO -->
+<div id="mercado">
+  <div id="mercado-inner">
+    <div class="reveal">
+      <p class="section-label">03 — Mercado cafetero</p>
+      <h2 class="section-title">Precios en<br><em>tiempo real</em></h2>
+      <div class="divider"></div>
+    </div>
+
+    <div class="ticker-strip reveal" style="transition-delay:0.1s">
+      <div class="ticker-inner" id="ticker-inner">
+        <!-- duplicated for seamless loop -->
+      </div>
+    </div>
+
+    <div class="market-grid reveal" style="transition-delay:0.2s">
+      <div class="market-card">
+        <div class="market-card-label">Café Internacional (ICE)</div>
+        <div class="market-card-val" id="mc-int">$2.48</div>
+        <div class="market-card-change up" id="mc-int-ch">▲ +1.23%</div>
+      </div>
+      <div class="market-card">
+        <div class="market-card-label">Precio en Colombia</div>
+        <div class="market-card-val" id="mc-col">$1.850.000</div>
+        <div class="market-card-change up" id="mc-col-ch">▲ +0.87%</div>
+      </div>
+      <div class="market-card">
+        <div class="market-card-label">Precio Anserma</div>
+        <div class="market-card-val" id="mc-ans">$1.920.000</div>
+        <div class="market-card-change up" id="mc-ans-ch">▲ +1.10%</div>
+      </div>
+      <div class="market-card">
+        <div class="market-card-label">TRM · Dólar hoy</div>
+        <div class="market-card-val" id="mc-usd">$4.285</div>
+        <div class="market-card-change dn" id="mc-usd-ch">▼ -0.34%</div>
+      </div>
+    </div>
+
+    <div class="chart-area reveal" style="transition-delay:0.3s">
+      <div class="chart-header">
+        <span class="chart-title">Evolución de precio · USD/lb</span>
+        <div class="chart-timeframe">
+          <button class="tf-btn active" onclick="setTF(this,'1S')">1S</button>
+          <button class="tf-btn" onclick="setTF(this,'1M')">1M</button>
+          <button class="tf-btn" onclick="setTF(this,'6M')">6M</button>
+          <button class="tf-btn" onclick="setTF(this,'1A')">1A</button>
+        </div>
+      </div>
+      <canvas id="price-chart" height="180"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- MAPA -->
+<div id="mapa-section">
+  <div id="mapa-inner">
+    <div class="reveal">
+      <p class="section-label">04 — Origen exacto</p>
+      <h2 class="section-title">De la finca<br><em>a tu taza</em></h2>
+      <div class="divider"></div>
+    </div>
+    <div class="reveal" style="transition-delay:0.15s">
+      <div class="map-container">
+        <canvas id="map-canvas"></canvas>
+        <div class="map-overlay-info">
+          <h4>Finca La Cabaña</h4>
+          <p>Anserma, Caldas · 1.850 msnm</p>
+        </div>
+        <div class="route-legend">
+          <div class="route-step">
+            <div class="route-dot" style="background:#C8A96E"></div>
+            Finca · Anserma
+          </div>
+          <div class="route-step">
+            <div class="route-dot" style="background:#B87333"></div>
+            Cooperativa · Riosucio
+          </div>
+          <div class="route-step">
+            <div class="route-dot" style="background:#8B6914"></div>
+            Tostadora · Manizales
+          </div>
+          <div class="route-step">
+            <div class="route-dot" style="background:#E8D5A3"></div>
+            Tu taza ☕
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCTOR -->
+<div id="productor-section">
+  <div id="productor-inner">
+    <div class="reveal">
+      <p class="section-label">05 — El productor</p>
+      <h2 class="section-title">Conoce a quien<br><em>cultiva tu café</em></h2>
+      <div class="divider"></div>
+
+      <div class="avatar-ring">
+        <div class="avatar-initials">JR</div>
+      </div>
+
+      <div class="producer-name">Jorge Restrepo</div>
+      <div class="producer-role">Caficultor · Tercera generación · Anserma</div>
+      <p class="producer-bio">
+        Jorge lleva más de 30 años cultivando café en las laderas de Anserma. Su abuelo plantó los primeros gesha de la región en 1971. Hoy, con su familia, cuida cada planta como si fuera la primera. El proceso honey que usa nació de años de experimentación y de escuchar a la montaña.
+      </p>
+
+      <div class="producer-stats">
+        <div class="p-stat">
+          <div class="p-stat-val">32</div>
+          <div class="p-stat-label">Años cultivando</div>
+        </div>
+        <div class="p-stat">
+          <div class="p-stat-val">4.2 ha</div>
+          <div class="p-stat-label">Área de cultivo</div>
+        </div>
+        <div class="p-stat">
+          <div class="p-stat-val">3ª</div>
+          <div class="p-stat-label">Generación</div>
+        </div>
+        <div class="p-stat">
+          <div class="p-stat-val">12</div>
+          <div class="p-stat-label">Premios SCA</div>
+        </div>
+      </div>
+
+      <div class="share-row">
+        <button class="share-btn" onclick="share('instagram')">
+          <span class="share-icon">📸</span> Instagram
+        </button>
+        <button class="share-btn" onclick="share('whatsapp')">
+          <span class="share-icon">💬</span> WhatsApp
+        </button>
+        <button class="share-btn" onclick="share('copy')">
+          <span class="share-icon">🔗</span> Copiar enlace
+        </button>
+      </div>
+    </div>
+
+    <!-- TESTIMONIOS -->
+    <div class="reveal" style="transition-delay:0.2s">
+      <p class="section-label" style="margin-bottom:1.5rem">Lo que dicen quienes lo prueban</p>
+      <div class="testimonios">
+        <div class="testimonio">
+          <div class="stars">★ ★ ★ ★ ★</div>
+          <p class="testimonio-text">"Nunca pensé que un café pudiera hacerme sentir tan conectado con el lugar donde creció. La nota de miel es increíble, pero lo que más me sorprendió fue el final floral. Una experiencia única."</p>
+          <div class="testimonio-author">— Catalina M. · Medellín, Colombia</div>
+        </div>
+        <div class="testimonio">
+          <div class="stars">★ ★ ★ ★ ★</div>
+          <p class="testimonio-text">"Compré Terra Bella por el diseño del empaque, pero volví por el café. El QR me llevó a conocer a Jorge y desde entonces tengo cara para lo que tomo cada mañana."</p>
+          <div class="testimonio-author">— Sebastián V. · Bogotá, Colombia</div>
+        </div>
+        <div class="testimonio">
+          <div class="stars">★ ★ ★ ★ ★</div>
+          <p class="testimonio-text">"The transparency here is remarkable. Scanning the QR and seeing real-time farm weather, the exact altitude, and meeting the producer — this is the future of specialty coffee."</p>
+          <div class="testimonio-author">— James T. · New York, USA</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QR ANALYTICS -->
+<section id="qr-section">
+  <div class="reveal">
+    <p class="section-label">06 — Sistema QR dinámico</p>
+    <h2 class="section-title">Este código <em>está vivo</em></h2>
+    <div class="divider"></div>
+    <p style="font-family:'Cormorant Garamond',serif;font-size:1.15rem;font-weight:300;line-height:1.85;color:rgba(245,240,232,0.65);max-width:540px;">
+      Cada escaneo alimenta nuestro panel de inteligencia. Saber quién, dónde y cuándo nos permite mejorar cada lote.
+    </p>
+  </div>
+
+  <div class="qr-grid reveal" style="transition-delay:0.2s">
+    <div class="qr-display">
+      <div class="qr-frame">
+        <div class="qr-corner tl"></div>
+        <div class="qr-corner tr"></div>
+        <div class="qr-corner bl"></div>
+        <div class="qr-corner br"></div>
+        <canvas id="qr-canvas" width="180" height="180"></canvas>
+      </div>
+      <div class="qr-label">Lote TB-0847 · Gesha Honey</div>
+      <div class="live-dot" style="font-size:0.65rem">Activo y rastreando</div>
+    </div>
+
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+        <span class="section-label" style="margin:0">Analítica del lote</span>
+        <span class="live-dot">En tiempo real</span>
+      </div>
+      <div class="analytics-grid">
+        <div class="analytics-cell">
+          <div class="analytics-val" id="a-scans">2.847</div>
+          <div class="analytics-label">Total escaneos</div>
+          <div class="analytics-bar"><div class="analytics-bar-fill" style="width:84%"></div></div>
+        </div>
+        <div class="analytics-cell">
+          <div class="analytics-val" id="a-paises">31</div>
+          <div class="analytics-label">Países</div>
+          <div class="analytics-bar"><div class="analytics-bar-fill" style="width:62%"></div></div>
+        </div>
+        <div class="analytics-cell">
+          <div class="analytics-val" id="a-time">4:32</div>
+          <div class="analytics-label">Tiempo promedio</div>
+          <div class="analytics-bar"><div class="analytics-bar-fill" style="width:71%"></div></div>
+        </div>
+        <div class="analytics-cell">
+          <div class="analytics-val" id="a-conv">12.4%</div>
+          <div class="analytics-label">Conversión ventas</div>
+          <div class="analytics-bar"><div class="analytics-bar-fill" style="width:45%"></div></div>
+        </div>
+      </div>
+
+      <div style="margin-top:1.5rem;border:1px solid rgba(200,169,110,0.1);padding:1.25rem">
+        <div class="section-label" style="margin-bottom:1rem">Top países que escanean</div>
+        <div id="country-bars" style="display:flex;flex-direction:column;gap:0.75rem"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">
+    Terra Bella
+    <small>Anserma, Caldas · Colombia · Est. 2019</small>
+  </div>
+  <ul class="footer-links">
+    <li><a href="#">Comprar</a></li>
+    <li><a href="#">Nuestra historia</a></li>
+    <li><a href="#">Sostenibilidad</a></li>
+    <li><a href="#">Contacto</a></li>
+  </ul>
+  <div class="footer-copy">
+    © 2025 Terra Bella Coffee<br>
+    Lote TB-0847 · Gesha Honey Anserma
+  </div>
+</footer>
+
+<script>
+// ═══════════════════════════════════════════
+// CURSOR
+// ═══════════════════════════════════════════
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;
+  cur.style.left=mx+'px';cur.style.top=my+'px';
+});
+(function animRing(){
+  rx+=(mx-rx)*0.12;ry+=(my-ry)*0.12;
+  ring.style.left=rx+'px';ring.style.top=ry+'px';
+  requestAnimationFrame(animRing);
+})();
+
+// ═══════════════════════════════════════════
+// HERO PARTICLES CANVAS
+// ═══════════════════════════════════════════
+const heroC = document.getElementById('hero-canvas');
+const hctx = heroC.getContext('2d');
+let W,H,pts=[];
+
+function resizeHero(){
+  W=heroC.width=heroC.offsetWidth;
+  H=heroC.height=heroC.offsetHeight;
+  pts=[];
+  for(let i=0;i<120;i++) pts.push({
+    x:Math.random()*W, y:Math.random()*H,
+    vx:(Math.random()-0.5)*0.4, vy:(Math.random()-0.5)*0.25,
+    r:Math.random()*2+0.5,
+    a:Math.random(),
+    da:(Math.random()-0.5)*0.008
+  });
+}
+
+function drawHero(){
+  hctx.clearRect(0,0,W,H);
+  // mountain silhouette
+  hctx.beginPath();
+  hctx.moveTo(0,H);
+  hctx.lineTo(0,H*0.65);
+  hctx.lineTo(W*0.12,H*0.45);
+  hctx.lineTo(W*0.22,H*0.52);
+  hctx.lineTo(W*0.35,H*0.28);
+  hctx.lineTo(W*0.48,H*0.38);
+  hctx.lineTo(W*0.58,H*0.18);
+  hctx.lineTo(W*0.68,H*0.32);
+  hctx.lineTo(W*0.78,H*0.24);
+  hctx.lineTo(W*0.88,H*0.42);
+  hctx.lineTo(W,H*0.48);
+  hctx.lineTo(W,H);
+  hctx.closePath();
+  const gM=hctx.createLinearGradient(0,H*0.2,0,H);
+  gM.addColorStop(0,'rgba(26,18,8,0.95)');
+  gM.addColorStop(0.6,'rgba(10,8,5,0.85)');
+  gM.addColorStop(1,'rgba(10,8,5,1)');
+  hctx.fillStyle=gM;
+  hctx.fill();
+
+  // fog layer
+  for(let f=0;f<5;f++){
+    const fy=H*(0.32+f*0.05);
+    const fg=hctx.createRadialGradient(W/2,fy,0,W/2,fy,W*0.5);
+    fg.addColorStop(0,'rgba(200,169,110,0.04)');
+    fg.addColorStop(1,'rgba(200,169,110,0)');
+    hctx.fillStyle=fg;
+    hctx.fillRect(0,0,W,H);
+  }
+
+  // particles
+  pts.forEach(p=>{
+    p.x+=p.vx; p.y+=p.vy;
+    p.a+=p.da;
+    if(p.a<0||p.a>1)p.da*=-1;
+    if(p.x<0)p.x=W; if(p.x>W)p.x=0;
+    if(p.y<0)p.y=H; if(p.y>H)p.y=0;
+    hctx.beginPath();
+    hctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    hctx.fillStyle=`rgba(200,169,110,${p.a*0.6})`;
+    hctx.fill();
+  });
+  requestAnimationFrame(drawHero);
+}
+
+window.addEventListener('resize',resizeHero);
+resizeHero();
+drawHero();
+
+// ═══════════════════════════════════════════
+// FLAVOR CANVAS
+// ═══════════════════════════════════════════
+const flvC=document.getElementById('flavor-canvas');
+const fctx=flvC.getContext('2d');
+let flvPts=[];
+const flavorColors={
+  miel:['rgba(200,150,30',['Notas de miel silvestre, dulzura persistente y acabado cremoso.']],
+  panela:['rgba(180,100,20',['Panela oscura con cuerpo robusto y dulzor cañero profundo.']],
+  caramelo:['rgba(195,130,40',['Caramelo suave con acidez brillante y textura aterciopelada.']],
+  fruta:['rgba(200,80,60',['Frutas maduras tropicales: mango, maracuyá, durazno.']],
+  chocolate:['rgba(100,50,20',['Cacao suave, chocolate oscuro con retrogusto largo.']],
+  floral:['rgba(180,160,200',['Jazmín, lavanda, hibisco. Extraordinaria complejidad aromática.']]
+};
+let activeColor=null;
+let flvAnimId=null;
+
+function resizeFlavor(){
+  flvC.width=flvC.offsetWidth;
+  flvC.height=flvC.offsetHeight;
+}
+
+function spawnFlavor(col){
+  flvPts=[];
+  for(let i=0;i<80;i++) flvPts.push({
+    x:Math.random()*flvC.width,
+    y:Math.random()*flvC.height,
+    r:Math.random()*40+10,
+    vx:(Math.random()-0.5)*1.2,
+    vy:(Math.random()-0.5)*0.8,
+    a:Math.random()*0.3+0.05
+  });
+  activeColor=col;
+}
+
+function drawFlavor(){
+  if(!flvC.width)return;
+  fctx.clearRect(0,0,flvC.width,flvC.height);
+  if(!activeColor){requestAnimationFrame(drawFlavor);return;}
+  flvPts.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<-p.r)p.x=flvC.width+p.r;
+    if(p.x>flvC.width+p.r)p.x=-p.r;
+    if(p.y<-p.r)p.y=flvC.height+p.r;
+    if(p.y>flvC.height+p.r)p.y=-p.r;
+    const g=fctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);
+    g.addColorStop(0,activeColor+`,${p.a})`);
+    g.addColorStop(1,activeColor+',0)');
+    fctx.beginPath();
+    fctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    fctx.fillStyle=g;
+    fctx.fill();
+  });
+  requestAnimationFrame(drawFlavor);
+}
+
+window.addEventListener('resize',resizeFlavor);
+resizeFlavor();
+drawFlavor();
+
+function activateFlavor(name){
+  const d=flavorColors[name];
+  if(!d)return;
+  spawnFlavor(d[0]);
+  const desc=document.getElementById('flavor-desc');
+  desc.innerHTML=`<p style="font-family:'Cormorant Garamond',serif;font-size:1.25rem;font-style:italic;color:rgba(245,240,232,0.75);max-width:560px;line-height:1.7">${d[1][0]}</p>`;
+}
+
+// ═══════════════════════════════════════════
+// MARKET DATA (simulated live)
+// ═══════════════════════════════════════════
+const markets={
+  int:{base:2.48,el:'mc-int',che:'mc-int-ch',fmt:v=>'$'+v.toFixed(2)},
+  col:{base:1850000,el:'mc-col',che:'mc-col-ch',fmt:v=>'$'+Math.round(v).toLocaleString('es-CO')},
+  ans:{base:1920000,el:'mc-ans',che:'mc-ans-ch',fmt:v=>'$'+Math.round(v).toLocaleString('es-CO')},
+  usd:{base:4285,el:'mc-usd',che:'mc-usd-ch',fmt:v=>'$'+Math.round(v).toLocaleString('es-CO')}
+};
+let mVals={};
+Object.keys(markets).forEach(k=>mVals[k]=markets[k].base);
+
+function updateMarkets(){
+  Object.keys(markets).forEach(k=>{
+    const m=markets[k];
+    const d=(Math.random()-0.48)*m.base*0.003;
+    mVals[k]+=d;
+    const pct=(d/m.base*100);
+    document.getElementById(m.el).textContent=m.fmt(mVals[k]);
+    const ce=document.getElementById(m.che);
+    if(pct>=0){ce.textContent='▲ +'+Math.abs(pct).toFixed(2)+'%';ce.className='market-card-change up';}
+    else{ce.textContent='▼ -'+Math.abs(pct).toFixed(2)+'%';ce.className='market-card-change dn';}
+  });
+}
+setInterval(updateMarkets,3000);
+
+// TICKER
+const tickData=[
+  ['CAFÉ ICE','2.48','▲'],['COL/USD','4.285','▼'],['ANSERMA','1.92M','▲'],
+  ['HUILA PREM','3.12','▲'],['NARIÑO SPEC','2.98','▲'],['ARABICA','2.31','▼'],
+  ['GESHA','8.50','▲'],['BOURBON','2.65','▲']
+];
+let tickHTML='';
+for(let t=0;t<2;t++){
+  tickData.forEach(([l,v,dir])=>{
+    tickHTML+=`<span class="tick-item"><span class="tick-label">${l}</span><span class="tick-val">$${v}</span><span class="${dir==='▲'?'tick-up':'tick-down'}">${dir}</span></span>`;
+  });
+}
+document.getElementById('ticker-inner').innerHTML=tickHTML;
+
+// PRICE CHART
+function drawPriceChart(tf){
+  const canvas=document.getElementById('price-chart');
+  const ctx=canvas.getContext('2d');
+  const W2=canvas.width=canvas.offsetWidth;
+  const H2=canvas.height=180;
+  ctx.clearRect(0,0,W2,H2);
+
+  // generate data
+  const n=tf==='1S'?7:tf==='1M'?30:tf==='6M'?26:52;
+  let d=[2.2],v=2.2;
+  for(let i=1;i<n;i++){v+=( Math.random()-0.47)*0.08;v=Math.max(1.8,Math.min(3.2,v));d.push(+v.toFixed(3));}
+  const mn=Math.min(...d),mx=Math.max(...d);
+  const pad=20;
+
+  function tx(i){return pad+(W2-pad*2)*(i/(n-1));}
+  function ty(val){return H2-pad-(H2-pad*2)*((val-mn)/(mx-mn||1));}
+
+  // grid lines
+  for(let g=0;g<5;g++){
+    const y=pad+(H2-pad*2)*(g/4);
+    ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W2-pad,y);
+    ctx.strokeStyle='rgba(200,169,110,0.06)';ctx.lineWidth=1;ctx.stroke();
+    const val=(mn+(mx-mn)*(1-g/4)).toFixed(2);
+    ctx.fillStyle='rgba(200,169,110,0.4)';
+    ctx.font='9px DM Mono,monospace';
+    ctx.fillText('$'+val,2,y+3);
+  }
+
+  // area fill
+  ctx.beginPath();
+  ctx.moveTo(tx(0),H2-pad);
+  d.forEach((v2,i)=>ctx.lineTo(tx(i),ty(v2)));
+  ctx.lineTo(tx(n-1),H2-pad);
+  ctx.closePath();
+  const gA=ctx.createLinearGradient(0,0,0,H2);
+  gA.addColorStop(0,'rgba(200,169,110,0.2)');
+  gA.addColorStop(1,'rgba(200,169,110,0)');
+  ctx.fillStyle=gA;ctx.fill();
+
+  // line
+  ctx.beginPath();
+  d.forEach((v2,i)=>i===0?ctx.moveTo(tx(i),ty(v2)):ctx.lineTo(tx(i),ty(v2)));
+  ctx.strokeStyle='#C8A96E';ctx.lineWidth=1.5;
+  ctx.lineJoin='round';ctx.stroke();
+
+  // dots
+  d.forEach((v2,i)=>{
+    if(i===0||i===n-1||i===Math.round(n/2)){
+      ctx.beginPath();ctx.arc(tx(i),ty(v2),3,0,Math.PI*2);
+      ctx.fillStyle='#C8A96E';ctx.fill();
+    }
+  });
+}
+
+function setTF(btn,tf){
+  document.querySelectorAll('.tf-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  drawPriceChart(tf);
+}
+
+window.addEventListener('resize',()=>drawPriceChart('1S'));
+setTimeout(()=>drawPriceChart('1S'),300);
+
+// ═══════════════════════════════════════════
+// MAP CANVAS (stylized topographic)
+// ═══════════════════════════════════════════
+const mapC=document.getElementById('map-canvas');
+const mctx=mapC.getContext('2d');
+let mapPts=[];
+
+function resizeMap(){
+  mapC.width=mapC.offsetWidth;
+  mapC.height=mapC.offsetHeight;
+  drawMap();
+}
+
+function drawMap(){
+  const mW=mapC.width,mH=mapC.height;
+  if(!mW||!mH)return;
+  mctx.clearRect(0,0,mW,mH);
+
+  // bg
+  mctx.fillStyle='#060A0F';
+  mctx.fillRect(0,0,mW,mH);
+
+  // topographic contours
+  for(let c=0;c<18;c++){
+    const t=c/18;
+    mctx.beginPath();
+    const cx=mW*0.42,cy=mH*0.55,rx=mW*(0.12+t*0.38),ry=mH*(0.06+t*0.28);
+    mctx.ellipse(cx,cy,rx,ry,0.3,0,Math.PI*2);
+    const alpha=0.03+(1-t)*0.04;
+    mctx.strokeStyle=`rgba(200,169,110,${alpha})`;
+    mctx.lineWidth=0.8;
+    mctx.stroke();
+  }
+
+  // route path
+  const route=[
+    [mW*0.42,mH*0.38],
+    [mW*0.52,mH*0.52],
+    [mW*0.65,mH*0.45],
+    [mW*0.82,mH*0.38]
+  ];
+
+  mctx.beginPath();
+  mctx.moveTo(...route[0]);
+  route.forEach(([x,y])=>mctx.lineTo(x,y));
+  mctx.strokeStyle='rgba(200,169,110,0.25)';
+  mctx.lineWidth=1.5;
+  mctx.setLineDash([4,8]);
+  mctx.stroke();
+  mctx.setLineDash([]);
+
+  // waypoints
+  const colors=['#C8A96E','#B87333','#8B6914','#E8D5A3'];
+  const labels=['Finca','Cooperativa','Tostadora','Tu taza'];
+  route.forEach(([x,y],i)=>{
+    // glow
+    const g=mctx.createRadialGradient(x,y,0,x,y,24);
+    g.addColorStop(0,colors[i].replace('#','rgba(').replace(/(..)(..)(..)$/,(_,r,g2,b)=>`${parseInt(r,16)},${parseInt(g2,16)},${parseInt(b,16)},0.2)`));
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    mctx.beginPath();mctx.arc(x,y,24,0,Math.PI*2);
+    mctx.fillStyle=g;mctx.fill();
+
+    mctx.beginPath();mctx.arc(x,y,5,0,Math.PI*2);
+    mctx.fillStyle=colors[i];mctx.fill();
+
+    mctx.fillStyle='rgba(245,240,232,0.7)';
+    mctx.font='9px DM Mono,monospace';
+    mctx.fillText(labels[i],x+10,y-8);
+  });
+
+  // grid overlay
+  for(let gx=0;gx<mW;gx+=60){
+    mctx.beginPath();mctx.moveTo(gx,0);mctx.lineTo(gx,mH);
+    mctx.strokeStyle='rgba(200,169,110,0.03)';mctx.lineWidth=0.5;mctx.stroke();
+  }
+  for(let gy=0;gy<mH;gy+=60){
+    mctx.beginPath();mctx.moveTo(0,gy);mctx.lineTo(mW,gy);
+    mctx.strokeStyle='rgba(200,169,110,0.03)';mctx.lineWidth=0.5;mctx.stroke();
+  }
+}
+
+window.addEventListener('resize',resizeMap);
+setTimeout(resizeMap,300);
+
+// Animate route dot
+let routeAnim=0;
+function animRoute(){
+  const canvas=mapC;
+  const mW=canvas.width,mH=canvas.height;
+  if(!mW)return;
+  routeAnim=(routeAnim+0.005)%1;
+  drawMap();
+  const route=[[mW*0.42,mH*0.38],[mW*0.52,mH*0.52],[mW*0.65,mH*0.45],[mW*0.82,mH*0.38]];
+  // moving dot along route
+  const seg=Math.floor(routeAnim*3);
+  const t=(routeAnim*3)%1;
+  if(seg<route.length-1){
+    const [x1,y1]=route[seg],[x2,y2]=route[seg+1];
+    const dx=x1+(x2-x1)*t,dy=y1+(y2-y1)*t;
+    const gd=mctx.createRadialGradient(dx,dy,0,dx,dy,12);
+    gd.addColorStop(0,'rgba(200,169,110,0.5)');
+    gd.addColorStop(1,'rgba(200,169,110,0)');
+    mctx.beginPath();mctx.arc(dx,dy,12,0,Math.PI*2);
+    mctx.fillStyle=gd;mctx.fill();
+    mctx.beginPath();mctx.arc(dx,dy,3,0,Math.PI*2);
+    mctx.fillStyle='#fff';mctx.fill();
+  }
+  requestAnimationFrame(animRoute);
+}
+setTimeout(animRoute,400);
+
+// ═══════════════════════════════════════════
+// QR CODE (drawn manually on canvas)
+// ═══════════════════════════════════════════
+function drawQR(){
+  const c=document.getElementById('qr-canvas');
+  const ctx=c.getContext('2d');
+  const sz=180,mod=17;
+  ctx.fillStyle='white';ctx.fillRect(0,0,sz,sz);
+  const cell=Math.floor(sz/mod);
+  // pseudo-QR pattern
+  const pattern=[
+    [1,1,1,1,1,1,1,0,1,0,1,1,1,1,1,1,1],
+    [1,0,0,0,0,0,1,0,0,1,1,0,0,0,0,0,1],
+    [1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,0,1],
+    [1,0,1,1,1,0,1,0,0,1,0,0,1,1,1,0,1],
+    [1,0,1,1,1,0,1,0,1,1,1,0,1,1,1,0,1],
+    [1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1],
+    [1,1,1,1,1,1,1,0,1,0,1,1,1,1,1,1,1],
+    [0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0],
+    [1,0,1,1,0,1,1,0,0,1,1,0,1,0,1,1,0],
+    [0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1],
+    [1,1,1,1,1,1,1,0,1,1,0,1,1,0,1,1,1],
+    [0,0,0,0,0,0,0,0,0,0,1,0,1,1,0,0,0],
+    [1,1,1,1,1,1,1,0,1,0,0,1,0,1,1,0,1],
+    [0,0,0,0,0,0,0,1,0,1,1,0,1,0,0,1,0],
+    [1,0,1,1,1,0,1,0,1,1,0,1,0,1,1,1,1],
+    [1,0,0,0,0,0,1,1,0,0,1,0,1,0,0,0,0],
+    [1,1,1,1,1,1,1,0,1,1,0,1,1,0,1,0,1]
+  ];
+  pattern.forEach((row,r)=>{
+    row.forEach((cell2,c2)=>{
+      ctx.fillStyle=cell2?'#000':'white';
+      ctx.fillRect(c2*cell,r*cell,cell,cell);
+    });
+  });
+}
+setTimeout(drawQR,200);
+
+// ═══════════════════════════════════════════
+// WEATHER LIVE UPDATE (simulated)
+// ═══════════════════════════════════════════
+let baseTemp=18,baseHum=82;
+setInterval(()=>{
+  baseTemp+=(Math.random()-0.5)*0.3;
+  baseHum+=(Math.random()-0.5)*0.5;
+  const te=document.getElementById('temp-val');
+  const hu=document.getElementById('hum-val');
+  if(te)te.textContent=baseTemp.toFixed(1)+'°C';
+  if(hu)hu.textContent=Math.round(baseHum)+'%';
+},5000);
+
+// ═══════════════════════════════════════════
+// ANALYTICS LIVE (simulated)
+// ═══════════════════════════════════════════
+let scans=2847;
+setInterval(()=>{
+  if(Math.random()<0.3){
+    scans++;
+    const el=document.getElementById('a-scans');
+    if(el)el.textContent=scans.toLocaleString('es-CO');
+  }
+},4000);
+
+// COUNTRY BARS
+const countries=[
+  ['Colombia','38%',38],['Estados Unidos','22%',22],['Japón','12%',12],
+  ['Alemania','9%',9],['España','7%',7]
+];
+const cb=document.getElementById('country-bars');
+countries.forEach(([c,p,v])=>{
+  cb.innerHTML+=`
+    <div style="display:flex;align-items:center;gap:1rem">
+      <span style="font-family:'DM Mono',monospace;font-size:0.65rem;color:rgba(245,240,232,0.6);width:110px">${c}</span>
+      <div style="flex:1;height:2px;background:rgba(200,169,110,0.1);border-radius:1px">
+        <div style="width:${v}%;height:100%;background:var(--gold);border-radius:1px;animation:barFill 2s ease-out forwards"></div>
+      </div>
+      <span style="font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--gold);width:30px;text-align:right">${p}</span>
+    </div>`;
+});
+
+// ═══════════════════════════════════════════
+// SHARE
+// ═══════════════════════════════════════════
+function share(net){
+  const url=encodeURIComponent(window.location.href);
+  const msg=encodeURIComponent('Acabo de conocer el origen de mi café Terra Bella 🌿 #CaféDeColombia #Anserma #TerraBeilla');
+  const urls={
+    instagram:'https://instagram.com',
+    whatsapp:`https://wa.me/?text=${msg}%20${url}`,
+    copy:null
+  };
+  if(net==='copy'){navigator.clipboard.writeText(window.location.href);alert('¡Enlace copiado!');}
+  else window.open(urls[net],'_blank');
+}
+
+// ═══════════════════════════════════════════
+// SCROLL REVEAL
+// ═══════════════════════════════════════════
+const revealEls=document.querySelectorAll('.reveal');
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');});
+},{threshold:0.12,rootMargin:'0px 0px -60px 0px'});
+revealEls.forEach(el=>obs.observe(el));
+</script>
+</body>
+</html>
